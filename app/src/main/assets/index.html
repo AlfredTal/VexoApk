@@ -1,0 +1,2627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vexo</title>
+  <style>
+    :root {
+      --hue: 198;
+      --sat: 95%;
+      --light: 60%;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1.18, 0.36, 1);
+      --ease-soft: cubic-bezier(0.65, 0, 0.35, 1);
+      --accent: hsl(var(--hue), var(--sat), var(--light));
+      --accent-bright: hsl(var(--hue), 100%, 72%);
+      --accent-deep: hsl(var(--hue), 85%, 42%);
+      --accent-soft: hsla(var(--hue), var(--sat), var(--light), 0.18);
+      --accent-border: hsla(var(--hue), var(--sat), var(--light), 0.45);
+      --accent-glow: hsla(var(--hue), var(--sat), var(--light), 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #07080c;
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+      user-select: none;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle, rgba(7, 8, 12, 0.32) 0%, rgba(7, 8, 12, 0.88) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .loader-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at center, rgba(11, 16, 28, 0.94) 0%, rgba(5, 7, 12, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 1;
+      transition: opacity 0.85s var(--ease-soft), visibility 0.85s ease;
+    }
+
+    .loader-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.95s var(--ease-soft), visibility 0.95s ease;
+    }
+
+    .loader-screen.fade-out .loader-card {
+      opacity: 0;
+      transform: scale(1.04) translateY(-12px);
+      transition: opacity 0.65s ease, transform 0.82s var(--ease-out);
+    }
+
+    .loader-card {
+      width: min(460px, 92vw);
+      max-height: 88dvh;
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: rgba(10, 14, 24, 0.9);
+      border: 1px solid var(--accent-border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px var(--accent-glow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      animation: loader-card-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transition: opacity 0.5s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .loader-title {
+      font-size: 16px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      font-weight: 700;
+    }
+
+    .loader-note {
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .loader-sub {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    .start-btn {
+      margin-top: 4px;
+      padding: 10px 26px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: var(--accent-deep);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 20px var(--accent-glow);
+      transition: transform 0.16s ease, opacity 0.25s ease, background 0.25s ease;
+    }
+
+    .start-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: rgba(24, 30, 44, 0.8);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: none;
+    }
+
+    .start-btn:not(:disabled):hover {
+      transform: translateY(-1px) scale(1.04);
+      box-shadow: 0 0 26px var(--accent-glow), 0 8px 22px rgba(0, 0, 0, 0.32);
+    }
+
+    .start-btn:not(:disabled):active {
+      transform: scale(0.97);
+    }
+
+    .top-btn {
+      position: fixed;
+      top: 14px;
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--accent-border);
+      background: rgba(10, 13, 22, 0.78);
+      color: var(--accent-bright);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 18px var(--accent-glow);
+      transition: transform 0.16s ease, border-color 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+    }
+
+    .top-btn:hover {
+      transform: translateY(-1px) scale(1.06);
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+
+    .top-btn:active {
+      transform: scale(0.94);
+    }
+
+    #chatToggleBtn {
+      left: 16px;
+    }
+
+    #settingsToggleBtn {
+      right: 16px;
+    }
+
+    .chat-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 25vw;
+      min-width: 270px;
+      max-width: 400px;
+      height: 100dvh;
+      background: rgba(9, 12, 20, 0.9);
+      border-right: 1px solid var(--accent-border);
+      backdrop-filter: blur(14px);
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(calc(-100% - 20px));
+      transition: transform 0.72s var(--ease-out), opacity 0.45s ease, border-color 0.25s ease;
+      opacity: 0;
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.55);
+      user-select: text;
+      will-change: transform, opacity;
+    }
+
+    .chat-drawer.open {
+      transform: translateX(0);
+      opacity: 1;
+      animation: drawer-enter 0.72s var(--ease-out) both;
+    }
+
+    .chat-drawer.closing {
+      transform: translateX(calc(-100% - 20px));
+      opacity: 0;
+      transition: transform 0.48s var(--ease-soft), opacity 0.32s ease;
+    }
+
+    .chat-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .icon-close {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-close:hover {
+      color: #fff;
+      transform: rotate(90deg) scale(1.08);
+    }
+
+    .icon-close {
+      transition: color 0.18s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      word-wrap: break-word;
+      animation: message-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: #fff;
+    }
+
+    .msg.vexo {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e5e7eb;
+    }
+
+    .chat-form {
+      padding: 10px;
+      border-top: 1px solid var(--accent-border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      color: #fff;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .chat-send {
+      background: var(--accent-deep);
+      border: 1px solid var(--accent);
+      color: #fff;
+      border-radius: 9px;
+      padding: 0 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .chat-send:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .chat-send:active {
+      transform: scale(0.94);
+    }
+
+    .settings-panel {
+      position: fixed;
+      top: 60px;
+      right: 16px;
+      width: 268px;
+      max-height: calc(100dvh - 76px);
+      overflow-y: auto;
+      background: rgba(10, 13, 22, 0.94);
+      border: 1px solid var(--accent-border);
+      border-radius: 14px;
+      padding: 13px;
+      backdrop-filter: blur(14px);
+      z-index: 25;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.98);
+      transition: opacity 0.22s ease, transform 0.42s var(--ease-out), border-color 0.25s ease, filter 0.35s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .settings-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      animation: settings-enter 0.46s var(--ease-spring) both;
+    }
+
+    .settings-panel.closing {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.94);
+      filter: blur(3px);
+      transition: opacity 0.24s ease, transform 0.28s var(--ease-soft), filter 0.24s ease;
+    }
+
+    .commands-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(390px, 92vw);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(9, 12, 20, 0.96);
+      border-left: 1px solid var(--accent-border);
+      backdrop-filter: blur(18px);
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.5), 0 0 28px var(--accent-soft);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.58s var(--ease-out), opacity 0.32s ease;
+      will-change: transform, opacity;
+    }
+
+    .commands-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .commands-panel.closing {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(calc(100% + 24px));
+      transition: transform 0.4s var(--ease-soft), opacity 0.24s ease;
+    }
+
+    .commands-header {
+      min-height: 62px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--accent-border);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .commands-title {
+      color: var(--accent-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .commands-close {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--accent-border);
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: rgba(255, 255, 255, 0.82);
+      cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease, transform 0.25s var(--ease-out);
+    }
+
+    .commands-close:hover {
+      color: #fff;
+      background: var(--accent-border);
+      transform: rotate(90deg);
+    }
+
+    .commands-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scrollbar-color: var(--accent-border) transparent;
+    }
+
+    .command-item {
+      padding: 12px 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+      animation: message-enter 0.42s var(--ease-out) both;
+      animation-delay: calc(var(--item-index, 0) * 35ms);
+    }
+
+    .command-item:hover {
+      border-color: var(--accent-border);
+      background: linear-gradient(135deg, var(--accent-soft), rgba(255, 255, 255, 0.025));
+    }
+
+    .command-item > code {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--accent-bright);
+      font: 600 11.5px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .command-item p {
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .commands-panel,
+      .commands-panel.closing {
+        transition-duration: 0.01ms;
+      }
+
+      .command-item {
+        animation-duration: 0.01ms;
+        animation-delay: 0ms;
+      }
+    }
+
+    .settings-header {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 2px;
+    }
+
+    .menu-btn {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .menu-btn:hover {
+      transform: translateX(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-soft);
+    }
+
+    .menu-btn:active {
+      transform: scale(0.97);
+    }
+
+    .menu-subtag {
+      font-size: 10.5px;
+      color: var(--accent-bright);
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .color-swatch {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1px solid #fff;
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .picker-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 2px 2px;
+    }
+
+    .picker-wrap.open {
+      display: flex;
+      animation: subpanel-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .picker-wrap.closing {
+      display: flex;
+      animation: subpanel-leave 0.18s ease both;
+    }
+
+    .spectrum-box {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    #spectrumCanvas {
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .spectrum-knob {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .wheel-readout {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+    }
+
+    .model-list {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .model-list.open {
+      display: flex;
+      animation: subpanel-enter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .model-list.closing {
+      display: flex;
+      animation: subpanel-leave 0.18s ease both;
+    }
+
+    .model-item {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .model-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .model-item.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .model-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-dot.avail {
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    }
+
+    .status-dot.unavail {
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    .model-name-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .model-rank-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f3f4f6;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .model-sub {
+      font-size: 9.5px;
+      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .model-timer {
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: #fca5a5;
+      flex-shrink: 0;
+    }
+
+    .model-timer.ready {
+      color: #86efac;
+    }
+
+    .notif-toast {
+      position: fixed;
+      top: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      max-width: min(440px, 88vw);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(24, 12, 16, 0.95);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      color: #fecaca;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.28s ease, transform 0.42s var(--ease-out);
+      text-align: center;
+    }
+
+    .notif-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      animation: toast-enter 0.52s var(--ease-spring) both;
+    }
+
+    .learn-hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      width: min(340px, 68vw);
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .learn-hud.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      animation: hud-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .learn-hud.ashes-hide {
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .learn-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-bright);
+      text-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .learn-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(10, 14, 24, 0.82);
+      border: 1px solid var(--accent-border);
+      overflow: hidden;
+      box-shadow: 0 0 20px var(--accent-glow);
+      backdrop-filter: blur(8px);
+    }
+
+    .learn-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-bright));
+      box-shadow: 0 0 14px var(--accent);
+      transition: width 0.22s ease-out;
+    }
+
+    #ashCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 18;
+    }
+
+    .stage {
+      position: relative;
+      width: min(310px, 56dvh);
+      height: min(310px, 56dvh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      animation: stage-enter 1.25s var(--ease-out) 0.08s both;
+      will-change: transform, filter;
+    }
+
+    canvas#ring {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .avatar {
+      width: 46%;
+      height: 46%;
+      border-radius: 50%;
+      object-fit: cover;
+      z-index: 3;
+      background: #12151f;
+      border: 2px solid var(--accent-border);
+      box-shadow: 0 0 32px var(--accent-glow);
+      transition: transform 0.14s var(--ease-soft), border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 16px;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: controls-enter 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+    }
+
+    .pill {
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.84);
+      background: rgba(10, 12, 18, 0.76);
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      backdrop-filter: blur(8px);
+      transition: border-color 0.3s ease;
+    }
+
+    button.mute-btn {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fff;
+      background: rgba(20, 24, 36, 0.85);
+      border: 1px solid var(--accent-border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.3s ease;
+    }
+
+    .pill,
+    button.mute-btn,
+    .chat-input,
+    .model-item {
+      transition-timing-function: var(--ease-out);
+    }
+
+    .top-btn,
+    .start-btn,
+    .chat-send,
+    .menu-btn,
+    .model-item,
+    .icon-close {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button.mute-btn.muted {
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fca5a5;
+    }
+
+    @keyframes loader-card-enter {
+      from { opacity: 0; transform: translateY(12px) scale(0.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes drawer-enter {
+      0% { transform: translateX(calc(-100% - 20px)); filter: blur(5px); }
+      72% { transform: translateX(4px); filter: blur(0); }
+      100% { transform: translateX(0); filter: blur(0); }
+    }
+
+    @keyframes message-enter {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes settings-enter {
+      from { opacity: 0; transform: translateY(-12px) scale(0.94); filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes subpanel-enter {
+      from { opacity: 0; transform: translateY(-5px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes subpanel-leave {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    }
+
+    @keyframes toast-enter {
+      0% { opacity: 0; transform: translateX(-50%) translateY(-16px) scale(0.96); }
+      65% { opacity: 1; transform: translateX(-50%) translateY(2px) scale(1.01); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    }
+
+    @keyframes hud-enter {
+      from { opacity: 0; transform: translateX(-50%) translateY(-14px) scale(0.96); filter: blur(3px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes stage-enter {
+      from { opacity: 0; transform: scale(0.88); filter: blur(8px); }
+      to { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+
+    @keyframes controls-enter {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop"></div>
+  <div id="notifToast" class="notif-toast"></div>
+
+  <div id="loaderScreen" class="loader-screen">
+    <div class="loader-card">
+      <div class="loader-title">Vexo</div>
+      <div class="loader-note">
+        Say <strong>Vexo</strong> before every command. To talk continuously without saying his name each time, say <strong>start conversation</strong>, and say <strong>end conversation</strong> to go back to saying his name.
+      </div>
+      <div id="loaderSub" class="loader-sub">Checking models &amp; assets... Start available in 5s</div>
+      <button id="startBtn" class="start-btn" type="button" disabled>Start (5)</button>
+    </div>
+  </div>
+
+  <button id="chatToggleBtn" class="top-btn" type="button" aria-label="Open Chat">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
+
+  <button id="settingsToggleBtn" class="top-btn" type="button" aria-label="Open Settings">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <aside id="chatDrawer" class="chat-drawer">
+    <div class="chat-header">
+      <span class="chat-title">Vexo Chat</span>
+      <button id="chatCloseBtn" class="icon-close" type="button" aria-label="Close Chat">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="msg vexo">Vexo online. Ask anything or tell me a topic to learn.</div>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" class="chat-input" type="text" placeholder="Message Vexo..." autocomplete="off" />
+      <button class="chat-send" type="submit">Send</button>
+    </form>
+  </aside>
+
+  <div id="settingsPanel" class="settings-panel">
+    <div class="settings-header">Settings</div>
+
+    <button id="colorMenuBtn" class="menu-btn" type="button">
+      <span>Color</span>
+      <span class="color-swatch"></span>
+    </button>
+    <div id="pickerWrap" class="picker-wrap">
+      <div id="spectrumBox" class="spectrum-box">
+        <canvas id="spectrumCanvas" width="156" height="156"></canvas>
+        <div id="hueKnob" class="spectrum-knob"></div>
+        <div id="slKnob" class="spectrum-knob"></div>
+      </div>
+      <div id="wheelReadout" class="wheel-readout">H 198掳 路 S 95% 路 L 60%</div>
+    </div>
+
+    <button id="modelMenuBtn" class="menu-btn" type="button">
+      <span>Model</span>
+      <span id="modelActiveTag" class="menu-subtag">Vexo-v1-pro</span>
+    </button>
+    <div id="modelList" class="model-list"></div>
+    <button id="commandsMenuBtn" class="menu-btn" type="button" aria-controls="commandsPanel" aria-expanded="false">
+      <span>Commands</span>
+      <span class="menu-subtag">View guide</span>
+    </button>
+  </div>
+
+  <aside id="commandsPanel" class="commands-panel" aria-label="Vexo commands" aria-hidden="true" inert>
+    <div class="commands-header">
+      <h2 class="commands-title">Commands</h2>
+      <button id="commandsCloseBtn" class="commands-close" type="button" aria-label="Close Commands">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="commands-list">
+      <section class="command-item" style="--item-index: 0">
+        <code>any message or question</code>
+        <p>Sends your prompt to Vexo's chat model using saved notes from <code>vexo-have-learned</code>, then speaks or displays the reply.</p>
+      </section>
+      <section class="command-item" style="--item-index: 1">
+        <code>learn about &lt;topic&gt; / study about &lt;topic&gt; / research about&lt;topic&gt;</code>
+        <p>Researches a topic, saves study notes to <code>vexo-have-learned</code>, updates <code>processed_log.json</code>, and runs the learning progress bar.</p>
+      </section>
+      <section class="command-item" style="--item-index: 2">
+        <code>generate &lt;item&gt; / make &lt;item&gt; / create &lt;item&gt;</code>
+        <p>Generates code, text, or a file and saves it inside <code>vexo-have-learned</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 3">
+        <code>what is inside / list files / check folder / show files</code>
+        <p>Lists non-system files currently inside <code>vexo-have-learned</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 4">
+        <code>status / progress / learned</code>
+        <p>Reports how many study sessions are recorded in <code>processed_log.json</code>.</p>
+      </section>
+      <section class="command-item" style="--item-index: 5">
+        <code>start conversation / conversation mode / chat mode</code>
+        <p>Enables continuous conversation mode for 120 seconds without needing the "Vexo" wake word each time.</p>
+      </section>
+      <section class="command-item" style="--item-index: 6">
+        <code>end conversation / stop conversation / exit conversation / sleep / go to sleep</code>
+        <p>Exits continuous conversation mode and returns to waiting for the "Vexo" wake word.</p>
+      </section>
+    </div>
+  </aside>
+
+  <div id="learnHud" class="learn-hud">
+    <div class="learn-top">
+      <span>Learning Given Topic</span>
+      <span id="learnPercent">0%</span>
+    </div>
+    <div class="learn-track">
+      <div id="learnFill" class="learn-fill"></div>
+    </div>
+  </div>
+
+  <canvas id="ashCanvas"></canvas>
+
+  <div class="stage">
+    <canvas id="ring" width="380" height="380"></canvas>
+    <img id="avatar" class="avatar" alt="Vexo" />
+  </div>
+
+  <div class="controls">
+    <div id="status" class="pill">Say "Vexo"</div>
+    <button id="muteBtn" class="mute-btn" type="button">Mic On</button>
+  </div>
+
+  <audio id="clipPlayer"></audio>
+
+  <script>
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition && window.VexoNativeSpeech) {
+      let activeNativeRecognition = null;
+
+      class VexoNativeSpeechRecognition {
+        constructor() {
+          this.lang = "en-US";
+          this.continuous = false;
+          this.interimResults = false;
+          this.onresult = null;
+          this.onerror = null;
+          this.onend = null;
+          this.onstart = null;
+        }
+
+        start() {
+          activeNativeRecognition = this;
+          window.VexoNativeSpeech.start(this.lang);
+        }
+
+        stop() {
+          window.VexoNativeSpeech.stop();
+        }
+
+        abort() {
+          window.VexoNativeSpeech.stop();
+        }
+      }
+
+      window.SpeechRecognition = VexoNativeSpeechRecognition;
+      window.__vexoSpeechStarted = () => activeNativeRecognition?.onstart?.();
+      window.__vexoSpeechResult = (transcript) => {
+        if (!activeNativeRecognition?.onresult) return;
+        const results = [[{ transcript, confidence: 1 }]];
+        activeNativeRecognition.onresult({ results, resultIndex: 0 });
+      };
+      window.__vexoSpeechError = (error) => {
+        activeNativeRecognition?.onerror?.({ error });
+      };
+      window.__vexoSpeechEnded = () => {
+        const recognition = activeNativeRecognition;
+        activeNativeRecognition = null;
+        recognition?.onend?.();
+      };
+    }
+
+    const VEXO_CONFIG = {
+      execUrl: "https://script.google.com/macros/s/AKfycbzeEeLkaBs_U167fJ5CGYyYFfOWW1TDo7PrC8z_ohWkOuPApoozuqUEycawI2a7AYv7/exec",
+      token: "Vexo-110112-project-2",
+      customBackgroundUrl: "",
+      activeWindowMs: 15000,
+      conversationWindowMs: 120000,
+      wakeLine: "Hello. Vexo online. Made by Alfred.",
+      convoStartLine: "Conversation mode active. Go ahead.",
+      convoStopLine: "Conversation mode ended.",
+      modelRanking: [
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemma-4-26b-a4b-it",
+        "gemma-4-31b-it"
+      ]
+    };
+
+    const MODEL_DISPLAY_NAMES = {
+      "gemini-3-flash-preview": "Vexo-v1-pro",
+      "gemini-3.5-flash-lite": "Vexo-v1-flash",
+      "gemini-3.1-flash-lite": "Vexo-v1-lite",
+      "gemma-4-26b-a4b-it": "Vexo-v1-beta",
+      "gemma-4-31b-it": "Vexo-v1-alpha"
+    };
+
+    function getModelDisplayName(modelId) {
+      return MODEL_DISPLAY_NAMES[modelId] || modelId;
+    }
+
+    const loaderScreen = document.getElementById("loaderScreen");
+    const loaderSub = document.getElementById("loaderSub");
+    const startBtn = document.getElementById("startBtn");
+    const notifToast = document.getElementById("notifToast");
+
+    const canvas = document.getElementById("ring");
+    const ctx = canvas.getContext("2d");
+    const ashCanvas = document.getElementById("ashCanvas");
+    const ashCtx = ashCanvas.getContext("2d");
+    const avatarEl = document.getElementById("avatar");
+    const statusEl = document.getElementById("status");
+    const muteBtn = document.getElementById("muteBtn");
+    const clipPlayer = document.getElementById("clipPlayer");
+
+    const chatToggleBtn = document.getElementById("chatToggleBtn");
+    const chatCloseBtn = document.getElementById("chatCloseBtn");
+    const chatDrawer = document.getElementById("chatDrawer");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+
+    const settingsToggleBtn = document.getElementById("settingsToggleBtn");
+    const settingsPanel = document.getElementById("settingsPanel");
+    const commandsMenuBtn = document.getElementById("commandsMenuBtn");
+    const commandsPanel = document.getElementById("commandsPanel");
+    const commandsCloseBtn = document.getElementById("commandsCloseBtn");
+    const colorMenuBtn = document.getElementById("colorMenuBtn");
+    const pickerWrap = document.getElementById("pickerWrap");
+    const spectrumBox = document.getElementById("spectrumBox");
+    const spectrumCanvas = document.getElementById("spectrumCanvas");
+    const hueKnob = document.getElementById("hueKnob");
+    const slKnob = document.getElementById("slKnob");
+    const wheelReadout = document.getElementById("wheelReadout");
+
+    const modelMenuBtn = document.getElementById("modelMenuBtn");
+    const modelActiveTag = document.getElementById("modelActiveTag");
+    const modelListEl = document.getElementById("modelList");
+
+    const learnHud = document.getElementById("learnHud");
+    const learnPercentEl = document.getElementById("learnPercent");
+    const learnFillEl = document.getElementById("learnFill");
+
+    let baseHue = Number(localStorage.getItem("vexo_hue") || 198);
+    let baseSat = Number(localStorage.getItem("vexo_sat") || 95);
+    let baseLight = Number(localStorage.getItem("vexo_light") || 60);
+    let currentRingHue = baseHue;
+    let currentRingLight = baseLight;
+
+    let selectedModel = localStorage.getItem("vexo_selected_model") || VEXO_CONFIG.modelRanking[0];
+    if (VEXO_CONFIG.modelRanking.indexOf(selectedModel) === -1) {
+      selectedModel = VEXO_CONFIG.modelRanking[0];
+      localStorage.setItem("vexo_selected_model", selectedModel);
+    }
+
+    let modelCooldownUntil = {};
+    try {
+      const savedCd = JSON.parse(localStorage.getItem("vexo_model_cooldowns") || "{}");
+      if (savedCd && typeof savedCd === "object") {
+        const now = Date.now();
+        for (const m of VEXO_CONFIG.modelRanking) {
+          if (Number(savedCd[m] || 0) > now) {
+            modelCooldownUntil[m] = Number(savedCd[m]);
+          }
+        }
+      }
+    } catch (_) {}
+
+    let assets = {};
+    let assetsReady = false;
+    let modelsChecked = false;
+    let audioCtx, analyser, dataArray;
+    let micStream, micSource, micAnalyser, micData;
+    let micLevel = 0;
+
+    let recognition;
+    let started = false;
+    let muted = false;
+    let awakeUntil = 0;
+    let conversationMode = false;
+    let mode = "idle";
+    let ttsEnergy = 0;
+    let phase = 0;
+    let busy = false;
+    let learningLock = false;
+    let vexoSpeaking = false;
+    let speakQueue = [];
+    let chunkTimer = null;
+    let restartTimer = null;
+    let selectedVoice = null;
+
+    let learnProgress = 0;
+    let learnTimer = null;
+    let ashParticles = [];
+    let toastTimer = null;
+
+    function showNotif(message) {
+      notifToast.textContent = message;
+      notifToast.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        notifToast.classList.remove("show");
+      }, 3400);
+    }
+
+    function formatHms(ms) {
+      const clamped = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(clamped / 3600);
+      const mins = Math.floor((clamped % 3600) / 60);
+      const secs = clamped % 60;
+      return [
+        String(hrs).padStart(2, "0"),
+        String(mins).padStart(2, "0"),
+        String(secs).padStart(2, "0")
+      ].join(":");
+    }
+
+    function saveCooldowns() {
+      const clean = {};
+      const now = Date.now();
+      for (const m of VEXO_CONFIG.modelRanking) {
+        if ((modelCooldownUntil[m] || 0) > now) {
+          clean[m] = modelCooldownUntil[m];
+        }
+      }
+      modelCooldownUntil = clean;
+      localStorage.setItem("vexo_model_cooldowns", JSON.stringify(clean));
+    }
+
+    function syncModelStatusesFromBackend(activeModel, statusesObj, allowOverrideSelected = false) {
+      const now = Date.now();
+      if (statusesObj && typeof statusesObj === "object") {
+        for (const m of VEXO_CONFIG.modelRanking) {
+          const st = statusesObj[m];
+          if (!st) continue;
+          if (st.available === false && Number(st.retryAfterMs || 0) > 0) {
+            modelCooldownUntil[m] = now + Number(st.retryAfterMs);
+          } else if (st.available === true) {
+            delete modelCooldownUntil[m];
+          }
+        }
+      }
+      if (activeModel && VEXO_CONFIG.modelRanking.indexOf(activeModel) !== -1) {
+        delete modelCooldownUntil[activeModel];
+        const selectedOnCooldown = (modelCooldownUntil[selectedModel] || 0) > now;
+        if (allowOverrideSelected || selectedOnCooldown) {
+          selectedModel = activeModel;
+          localStorage.setItem("vexo_selected_model", selectedModel);
+        }
+      }
+      saveCooldowns();
+      renderModelList();
+    }
+
+    function renderModelList() {
+      const now = Date.now();
+      modelActiveTag.textContent = getModelDisplayName(selectedModel);
+      modelListEl.innerHTML = "";
+
+      VEXO_CONFIG.modelRanking.forEach((model, idx) => {
+        const displayName = getModelDisplayName(model);
+        const until = modelCooldownUntil[model] || 0;
+        const remMs = Math.max(0, until - now);
+        const isAvailable = remMs === 0;
+        if (isAvailable && modelCooldownUntil[model]) {
+          delete modelCooldownUntil[model];
+        }
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "model-item" + (selectedModel === model ? " selected" : "");
+
+        const left = document.createElement("div");
+        left.className = "model-left";
+
+        const dot = document.createElement("span");
+        dot.className = "status-dot " + (isAvailable ? "avail" : "unavail");
+
+        const nameWrap = document.createElement("div");
+        nameWrap.className = "model-name-wrap";
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "model-rank-name";
+        titleEl.textContent = `#${idx + 1} ${displayName}`;
+
+        const subEl = document.createElement("span");
+        subEl.className = "model-sub";
+        subEl.textContent = isAvailable ? "Available" : "Unavailable";
+
+        nameWrap.appendChild(titleEl);
+        nameWrap.appendChild(subEl);
+        left.appendChild(dot);
+        left.appendChild(nameWrap);
+
+        const timerEl = document.createElement("span");
+        timerEl.className = "model-timer" + (isAvailable ? " ready" : "");
+        timerEl.textContent = isAvailable ? "00:00:00" : formatHms(remMs);
+
+        btn.appendChild(left);
+        btn.appendChild(timerEl);
+
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const currentRem = Math.max(0, (modelCooldownUntil[model] || 0) - Date.now());
+          if (currentRem > 0) {
+            const hms = formatHms(currentRem);
+            showNotif(`Model unavailable, try again after ${hms}`);
+            return;
+          }
+          selectedModel = model;
+          localStorage.setItem("vexo_selected_model", selectedModel);
+          renderModelList();
+          showNotif(`Selected model: ${displayName}`);
+        });
+
+        modelListEl.appendChild(btn);
+      });
+    }
+
+    setInterval(() => {
+      const now = Date.now();
+      let changed = false;
+      for (const m of VEXO_CONFIG.modelRanking) {
+        if (modelCooldownUntil[m] && modelCooldownUntil[m] <= now) {
+          delete modelCooldownUntil[m];
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveCooldowns();
+      }
+      if (modelListEl.classList.contains("open")) {
+        renderModelList();
+      }
+    }, 1000);
+
+    function resizeAshCanvas() {
+      ashCanvas.width = window.innerWidth;
+      ashCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeAshCanvas);
+    resizeAshCanvas();
+
+    const specCtx = spectrumCanvas.getContext("2d");
+    const SPEC_SIZE = spectrumCanvas.width;
+    const SPEC_CX = SPEC_SIZE / 2;
+    const SPEC_CY = SPEC_SIZE / 2;
+    const SPEC_OUTER_R = SPEC_SIZE / 2 - 3;
+    const SPEC_RING_W = 18;
+    const SPEC_INNER_R = SPEC_OUTER_R - SPEC_RING_W;
+    const SQ_HALF = Math.floor((SPEC_INNER_R - 6) / Math.SQRT2);
+
+    function drawFullSpectrumPicker() {
+      specCtx.clearRect(0, 0, SPEC_SIZE, SPEC_SIZE);
+
+      for (let angle = 0; angle < 360; angle += 1) {
+        const start = ((angle - 1) * Math.PI) / 180;
+        const end = ((angle + 1) * Math.PI) / 180;
+        specCtx.beginPath();
+        specCtx.arc(SPEC_CX, SPEC_CY, (SPEC_OUTER_R + SPEC_INNER_R) / 2, start, end);
+        specCtx.strokeStyle = `hsl(${angle}, 100%, 50%)`;
+        specCtx.lineWidth = SPEC_RING_W;
+        specCtx.stroke();
+      }
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+
+      const gradH = specCtx.createLinearGradient(x0, 0, x0 + sqSize, 0);
+      gradH.addColorStop(0, "#ffffff");
+      gradH.addColorStop(1, `hsl(${baseHue}, 100%, 50%)`);
+      specCtx.fillStyle = gradH;
+      specCtx.fillRect(x0, y0, sqSize, sqSize);
+
+      const gradV = specCtx.createLinearGradient(0, y0, 0, y0 + sqSize);
+      gradV.addColorStop(0, "rgba(0,0,0,0)");
+      gradV.addColorStop(1, "#000000");
+      specCtx.fillStyle = gradV;
+      specCtx.fillRect(x0, y0, sqSize, sqSize);
+    }
+
+    function updateSpectrumKnobs() {
+      const rad = (baseHue * Math.PI) / 180;
+      const ringMidR = (SPEC_OUTER_R + SPEC_INNER_R) / 2;
+      hueKnob.style.left = `${SPEC_CX + Math.cos(rad) * ringMidR}px`;
+      hueKnob.style.top = `${SPEC_CY + Math.sin(rad) * ringMidR}px`;
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+
+      const sFrac = Math.min(1, Math.max(0, baseSat / 100));
+      const lFrac = 1 - Math.min(1, Math.max(0, baseLight / 100));
+      slKnob.style.left = `${x0 + sFrac * sqSize}px`;
+      slKnob.style.top = `${y0 + lFrac * sqSize}px`;
+    }
+
+    function applyThemeColor(h, s, l) {
+      baseHue = ((Math.round(h) % 360) + 360) % 360;
+      baseSat = Math.min(100, Math.max(0, Math.round(s)));
+      baseLight = Math.min(92, Math.max(12, Math.round(l)));
+
+      localStorage.setItem("vexo_hue", String(baseHue));
+      localStorage.setItem("vexo_sat", String(baseSat));
+      localStorage.setItem("vexo_light", String(baseLight));
+
+      document.documentElement.style.setProperty("--hue", String(baseHue));
+      document.documentElement.style.setProperty("--sat", `${baseSat}%`);
+      document.documentElement.style.setProperty("--light", `${baseLight}%`);
+
+      wheelReadout.textContent = `H ${baseHue}掳 路 S ${baseSat}% 路 L ${baseLight}%`;
+      drawFullSpectrumPicker();
+      updateSpectrumKnobs();
+    }
+
+    let pickerDragMode = null;
+
+    function handleSpectrumPointer(clientX, clientY, isStart) {
+      const rect = spectrumBox.getBoundingClientRect();
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      const dx = px - SPEC_CX;
+      const dy = py - SPEC_CY;
+      const dist = Math.hypot(dx, dy);
+
+      const x0 = SPEC_CX - SQ_HALF;
+      const y0 = SPEC_CY - SQ_HALF;
+      const sqSize = SQ_HALF * 2;
+      const insideSquare = px >= x0 && px <= x0 + sqSize && py >= y0 && py <= y0 + sqSize;
+
+      if (isStart) {
+        if (dist >= SPEC_INNER_R - 4) {
+          pickerDragMode = "hue";
+        } else if (insideSquare) {
+          pickerDragMode = "sl";
+        } else {
+          pickerDragMode = "hue";
+        }
+      }
+
+      if (pickerDragMode === "hue") {
+        const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+        applyThemeColor(deg, baseSat, baseLight);
+      } else if (pickerDragMode === "sl") {
+        const clampedX = Math.min(x0 + sqSize, Math.max(x0, px));
+        const clampedY = Math.min(y0 + sqSize, Math.max(y0, py));
+        const newSat = ((clampedX - x0) / sqSize) * 100;
+        const newLight = (1 - (clampedY - y0) / sqSize) * 100;
+        applyThemeColor(baseHue, newSat, newLight);
+      }
+    }
+
+    spectrumBox.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      spectrumBox.setPointerCapture(e.pointerId);
+      handleSpectrumPointer(e.clientX, e.clientY, true);
+    });
+    spectrumBox.addEventListener("pointermove", (e) => {
+      if (!pickerDragMode) return;
+      handleSpectrumPointer(e.clientX, e.clientY, false);
+    });
+    spectrumBox.addEventListener("pointerup", () => {
+      pickerDragMode = null;
+    });
+
+    applyThemeColor(baseHue, baseSat, baseLight);
+    renderModelList();
+
+    chatToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (chatDrawer.classList.contains("open")) {
+        chatDrawer.classList.remove("open");
+        chatDrawer.classList.add("closing");
+        setTimeout(() => chatDrawer.classList.remove("closing"), 480);
+      } else {
+        chatDrawer.classList.remove("closing");
+        chatDrawer.classList.add("open");
+      }
+    });
+
+    chatCloseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      chatDrawer.classList.remove("open");
+      chatDrawer.classList.add("closing");
+      setTimeout(() => chatDrawer.classList.remove("closing"), 480);
+    });
+
+    settingsToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCommandsPanel();
+      if (settingsPanel.classList.contains("open")) {
+        settingsPanel.classList.remove("open");
+        settingsPanel.classList.add("closing");
+        setTimeout(() => settingsPanel.classList.remove("closing"), 280);
+      } else {
+        settingsPanel.classList.remove("closing");
+        settingsPanel.classList.add("open");
+      }
+    });
+
+    function closeCommandsPanel() {
+      commandsPanel.classList.remove("open");
+      commandsPanel.classList.add("closing");
+      commandsPanel.setAttribute("aria-hidden", "true");
+      commandsPanel.setAttribute("inert", "");
+      commandsMenuBtn.setAttribute("aria-expanded", "false");
+      setTimeout(() => commandsPanel.classList.remove("closing"), 400);
+      settingsToggleBtn.focus();
+    }
+
+    commandsMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settingsPanel.classList.remove("open");
+      settingsPanel.classList.add("closing");
+      setTimeout(() => settingsPanel.classList.remove("closing"), 280);
+      commandsPanel.classList.remove("closing");
+      commandsPanel.classList.add("open");
+      commandsPanel.setAttribute("aria-hidden", "false");
+      commandsPanel.removeAttribute("inert");
+      commandsMenuBtn.setAttribute("aria-expanded", "true");
+      commandsCloseBtn.focus();
+    });
+
+    commandsCloseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      closeCommandsPanel();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && commandsPanel.classList.contains("open")) {
+        closeCommandsPanel();
+      }
+    });
+
+    colorMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (pickerWrap.classList.contains("open")) {
+        pickerWrap.classList.remove("open");
+        pickerWrap.classList.add("closing");
+        setTimeout(() => pickerWrap.classList.remove("closing"), 180);
+      } else {
+        pickerWrap.classList.remove("closing");
+        pickerWrap.classList.add("open");
+      }
+    });
+
+    modelMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      renderModelList();
+      if (modelListEl.classList.contains("open")) {
+        modelListEl.classList.remove("open");
+        modelListEl.classList.add("closing");
+        setTimeout(() => modelListEl.classList.remove("closing"), 180);
+      } else {
+        modelListEl.classList.remove("closing");
+        modelListEl.classList.add("open");
+      }
+    });
+
+    function appendChatMessage(sender, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      chatMessages.appendChild(div);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function startLearningBar() {
+      if (learnTimer) clearInterval(learnTimer);
+      learnProgress = 2;
+      learnFillEl.style.width = "2%";
+      learnPercentEl.textContent = "2%";
+      learnHud.classList.remove("ashes-hide");
+      learnHud.classList.add("visible");
+
+      learnTimer = setInterval(() => {
+        if (learnProgress < 92) {
+          const step = learnProgress < 45 ? 4 : learnProgress < 75 ? 2 : 1;
+          learnProgress = Math.min(92, learnProgress + step);
+          learnFillEl.style.width = `${learnProgress}%`;
+          learnPercentEl.textContent = `${learnProgress}%`;
+        }
+      }, 240);
+    }
+
+    function spawnAshesFromBar() {
+      const rect = learnHud.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      for (let i = 0; i < 150; i++) {
+        ashParticles.push({
+          x: rect.left + Math.random() * rect.width,
+          y: rect.top + Math.random() * rect.height,
+          vx: (Math.random() - 0.5) * 1.8,
+          vy: -0.6 - Math.random() * 2.4,
+          size: 1.5 + Math.random() * 3.2,
+          alpha: 0.95,
+          decay: 0.012 + Math.random() * 0.015,
+          hue: baseHue + (Math.random() * 24 - 12),
+          light: 58 + Math.random() * 24
+        });
+      }
+    }
+
+    function completeLearningBar() {
+      if (learnTimer) {
+        clearInterval(learnTimer);
+        learnTimer = null;
+      }
+      learnProgress = 100;
+      learnFillEl.style.width = "100%";
+      learnPercentEl.textContent = "100%";
+
+      setTimeout(() => {
+        spawnAshesFromBar();
+        learnHud.classList.add("ashes-hide");
+        setTimeout(() => {
+          learnHud.classList.remove("visible", "ashes-hide");
+          learnFillEl.style.width = "0%";
+          learnPercentEl.textContent = "0%";
+        }, 420);
+      }, 280);
+    }
+
+    function cancelLearningBar() {
+      if (learnTimer) {
+        clearInterval(learnTimer);
+        learnTimer = null;
+      }
+      learnHud.classList.remove("visible", "ashes-hide");
+      learnFillEl.style.width = "0%";
+      learnPercentEl.textContent = "0%";
+    }
+
+    function pickVoice() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || !voices.length) return;
+      selectedVoice =
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en") && v.localService) ||
+        voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+        voices[0];
+    }
+
+    if ("speechSynthesis" in window) {
+      pickVoice();
+      window.speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function getStatusLabel() {
+      if (learningLock) {
+        return "Learning Topics...";
+      }
+      if (conversationMode && Date.now() < awakeUntil) {
+        return "Conversation Mode Active";
+      }
+      if (Date.now() < awakeUntil) {
+        return "Listening (15s active)";
+      }
+      return 'Say "Vexo"';
+    }
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function clearTimers() {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
+    function pauseMicForOutput() {
+      clearTimers();
+      if (recognition) {
+        try { recognition.onresult = null; } catch (_) {}
+        try { recognition.onend = null; } catch (_) {}
+        try { recognition.onerror = null; } catch (_) {}
+        try { recognition.stop(); } catch (_) {}
+        try { recognition.abort(); } catch (_) {}
+        recognition = null;
+      }
+    }
+
+    function resumeMicAfterOutput() {
+      clearTimers();
+      if (!started || muted || vexoSpeaking || busy || learningLock) return;
+      restartTimer = setTimeout(() => {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
+          startRecognizer();
+        }
+      }, 650);
+    }
+
+    async function initMicMeter() {
+      if (micAnalyser || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        micSource = audioCtx.createMediaStreamSource(micStream);
+        micAnalyser = audioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micAnalyser.smoothingTimeConstant = 0.72;
+        micData = new Uint8Array(micAnalyser.frequencyBinCount);
+        micSource.connect(micAnalyser);
+      } catch (_) {}
+    }
+
+    async function callBackend(action, extra = {}) {
+      const res = await fetch(VEXO_CONFIG.execUrl, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          token: VEXO_CONFIG.token,
+          action,
+          model: selectedModel,
+          modelCooldowns: modelCooldownUntil,
+          ...extra
+        })
+      });
+      const text = await res.text();
+      const parsed = JSON.parse(text);
+      if (parsed && (parsed.activeModel || parsed.modelStatuses)) {
+        syncModelStatusesFromBackend(parsed.activeModel, parsed.modelStatuses, false);
+      }
+      return parsed;
+    }
+
+    function preloadImageUrl(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(false);
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = url;
+      });
+    }
+
+    async function loadDriveAssets() {
+      if (assetsReady) return;
+      if (VEXO_CONFIG.customBackgroundUrl) {
+        await preloadImageUrl(VEXO_CONFIG.customBackgroundUrl);
+        document.body.style.backgroundImage = `url("${VEXO_CONFIG.customBackgroundUrl}")`;
+      }
+      try {
+        const data = await callBackend("assets");
+        if (!data.ok || !data.assets) return;
+        assets = data.assets;
+
+        const avatarKey = Object.keys(assets).find(k => k.includes("avatar") || k.includes("vexo") || k.includes("logo"));
+        if (avatarKey) {
+          await preloadImageUrl(assets[avatarKey]);
+          avatarEl.src = assets[avatarKey];
+        }
+
+        if (!VEXO_CONFIG.customBackgroundUrl) {
+          const bgKey = Object.keys(assets).find(k => k.includes("bg") || k.includes("back"));
+          if (bgKey) {
+            await preloadImageUrl(assets[bgKey]);
+            document.body.style.backgroundImage = `url("${assets[bgKey]}")`;
+          }
+        }
+        assetsReady = true;
+      } catch (_) {}
+    }
+
+    async function precheckModelsOnLoad() {
+      if (modelsChecked) return;
+      try {
+        const data = await callBackend("check_models");
+        if (data && data.ok) {
+          syncModelStatusesFromBackend(data.activeModel, data.modelStatuses, false);
+          modelsChecked = true;
+        }
+      } catch (_) {}
+    }
+
+    function splitIntoChunks(text) {
+      const cleaned = String(text).replace(/\s+/g, " ").trim();
+      if (!cleaned) return [];
+      const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+      const chunks = [];
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (!trimmed) continue;
+        if (trimmed.length <= 140) {
+          chunks.push(trimmed);
+        } else {
+          const words = trimmed.split(" ");
+          let current = "";
+          for (const w of words) {
+            if ((current + " " + w).trim().length > 140) {
+              if (current) chunks.push(current.trim());
+              current = w;
+            } else {
+              current = (current + " " + w).trim();
+            }
+          }
+          if (current) chunks.push(current);
+        }
+      }
+      return chunks;
+    }
+
+    function finishSpeakingQueue() {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+      speakQueue = [];
+      vexoSpeaking = false;
+      ttsEnergy = 0;
+      ttsTargetEnergy = 0;
+      ttsSyllablePulse = 0;
+      mode = busy ? "thinking" : "listening";
+      setStatus(getStatusLabel());
+      resumeMicAfterOutput();
+    }
+
+    function playNextChunk(rate) {
+      if (chunkTimer) {
+        clearTimeout(chunkTimer);
+        chunkTimer = null;
+      }
+
+      if (muted) {
+        speakQueue = [];
+        vexoSpeaking = false;
+        ttsEnergy = 0;
+        ttsTargetEnergy = 0;
+        ttsSyllablePulse = 0;
+        return;
+      }
+
+      if (!speakQueue.length) {
+        finishSpeakingQueue();
+        return;
+      }
+
+      const chunk = speakQueue.shift();
+      const utter = new SpeechSynthesisUtterance(chunk);
+      if (!selectedVoice) pickVoice();
+      if (selectedVoice) utter.voice = selectedVoice;
+      utter.rate = rate;
+      utter.pitch = 0.92;
+
+      let advanced = false;
+      const moveNext = () => {
+        if (advanced) return;
+        advanced = true;
+        if (chunkTimer) {
+          clearTimeout(chunkTimer);
+          chunkTimer = null;
+        }
+        ttsTargetEnergy = 0.15;
+        setTimeout(() => playNextChunk(rate), 120);
+      };
+
+      const estimatedMs = Math.max(3500, (chunk.split(/\s+/).length / 1.8) * 1000 + 2500);
+      chunkTimer = setTimeout(moveNext, estimatedMs);
+
+      utter.onstart = () => {
+        ttsTargetEnergy = 0.92;
+        ttsSyllablePulse = 1.0;
+      };
+
+      utter.onboundary = (ev) => {
+        const len = ev && ev.charLength ? Math.min(10, Math.max(2, ev.charLength)) : 5;
+        ttsTargetEnergy = 0.65 + (len / 10) * 0.35;
+        ttsSyllablePulse = 1.0;
+      };
+
+      utter.onend = moveNext;
+      utter.onerror = moveNext;
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speak(text, rate = 0.92) {
+      const chunks = splitIntoChunks(text);
+      if (!chunks.length) {
+        resumeMicAfterOutput();
+        return;
+      }
+      pauseMicForOutput();
+      speakQueue = chunks;
+      vexoSpeaking = true;
+      mode = "speaking_tts";
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+      setTimeout(() => {
+        if (vexoSpeaking && !muted) {
+          playNextChunk(rate);
+        }
+      }, 220);
+    }
+
+    function initAudioGraph() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (analyser) return;
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.84;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const src = audioCtx.createMediaElementSource(clipPlayer);
+      src.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    }
+
+    function isLearningCommandText(clean) {
+      return (
+        clean.startsWith("learn ") ||
+        clean.startsWith("study ") ||
+        clean.startsWith("research ") ||
+        clean.includes("learn about ") ||
+        clean.includes("study about ") ||
+        clean.includes("research about ")
+      );
+    }
+
+    async function handleCommand(rawText, fromTextChat = false) {
+      const clean = rawText.trim().toLowerCase();
+      if (!clean) return;
+
+      if (learningLock) {
+        if (isLearningCommandText(clean)) {
+          return;
+        }
+      }
+
+      if (busy || (!fromTextChat && vexoSpeaking)) return;
+
+      if (fromTextChat) {
+        appendChatMessage("user", rawText.trim());
+      }
+
+      if (
+        clean.includes("stop conversation") ||
+        clean.includes("exit conversation") ||
+        clean.includes("end conversation") ||
+        clean === "sleep" ||
+        clean === "go to sleep"
+      ) {
+        conversationMode = false;
+        awakeUntil = 0;
+        setStatus('Say "Vexo"');
+        if (fromTextChat) appendChatMessage("vexo", VEXO_CONFIG.convoStopLine);
+        speak(VEXO_CONFIG.convoStopLine, 0.92);
+        return;
+      }
+
+      if (
+        clean.includes("conversation mode") ||
+        clean.includes("start conversation") ||
+        clean.includes("chat mode")
+      ) {
+        conversationMode = true;
+        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
+        setStatus("Conversation Mode Active");
+        if (fromTextChat) appendChatMessage("vexo", VEXO_CONFIG.convoStartLine);
+        speak(VEXO_CONFIG.convoStartLine, 0.92);
+        return;
+      }
+
+      if (conversationMode) {
+        awakeUntil = Date.now() + VEXO_CONFIG.conversationWindowMs;
+      } else {
+        awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
+      }
+
+      busy = true;
+      mode = "thinking";
+      pauseMicForOutput();
+
+      try {
+        if (isLearningCommandText(clean)) {
+          learningLock = true;
+          setStatus("Learning Given Topic...");
+          startLearningBar();
+          const res = await callBackend("learn_topics", { prompt: rawText });
+          learningLock = false;
+          if (res && res.ok) {
+            completeLearningBar();
+          } else {
+            cancelLearningBar();
+          }
+          const reply = (res && res.reply) ? res.reply : "Could not complete learning that topic.";
+          setStatus(getStatusLabel());
+          busy = false;
+          if (fromTextChat) appendChatMessage("vexo", reply);
+          if (!muted) speak(reply, 0.92);
+          return;
+        }
+
+        const wantsCreate =
+          clean.startsWith("generate ") ||
+          clean.startsWith("make ") ||
+          clean.startsWith("create ") ||
+          clean.includes("create a file") ||
+          clean.includes("make a python") ||
+          clean.includes("sample python") ||
+          clean.includes("python code") ||
+          clean.includes("python script") ||
+          clean.includes("place it inside") ||
+          clean.includes("put it inside") ||
+          clean.includes("save it in") ||
+          clean.includes("save it inside");
+
+        if (wantsCreate) {
+          setStatus("Saving to Vexo Have Learned...");
+          const res = await callBackend("save_to_learned", {
+            prompt: rawText
+          });
+          const reply = (res && res.reply) ? res.reply : "Could not save to Vexo Have Learned.";
+          setStatus(getStatusLabel());
+          busy = false;
+          if (fromTextChat) appendChatMessage("vexo", reply);
+          if (!muted) speak(reply, 0.92);
+          return;
+        }
+
+        if (
+          clean.includes("what is inside") ||
+          clean.includes("what's inside") ||
+          clean.includes("whats inside") ||
+          clean.includes("list files") ||
+          clean.includes("check folder") ||
+          clean.includes("show files")
+        ) {
+          setStatus("Checking Vexo Have Learned...");
+          const res = await callBackend("list_learned");
+          const reply = (res && res.reply) ? res.reply : "Vexo Have Learned is empty right now.";
+          setStatus(getStatusLabel());
+          busy = false;
+          if (fromTextChat) appendChatMessage("vexo", reply);
+          if (!muted) speak(reply, 0.92);
+          return;
+        }
+
+        if (clean.includes("status") || clean.includes("progress") || clean.includes("learned")) {
+          setStatus("Checking learned folder...");
+          const res = await callBackend("status");
+          const reply = (res && res.reply) ? res.reply : "No study sessions recorded yet.";
+          setStatus(getStatusLabel());
+          busy = false;
+          if (fromTextChat) appendChatMessage("vexo", reply);
+          if (!muted) speak(reply, 0.92);
+          return;
+        }
+
+        setStatus("Vexo replying...");
+        const res = await callBackend("chat", { prompt: rawText });
+        const reply = (res && res.ok && res.reply && res.reply.trim())
+          ? res.reply.trim()
+          : (res && res.error ? `Error: ${res.error}` : "I could not get an answer back from the model right now.");
+        setStatus(getStatusLabel());
+        busy = false;
+        if (fromTextChat) appendChatMessage("vexo", reply);
+        if (!muted) speak(reply, 0.92);
+      } catch (err) {
+        learningLock = false;
+        cancelLearningBar();
+        busy = false;
+        setStatus(getStatusLabel());
+        const errReply = "Request failed while talking to the Apps Script backend.";
+        if (fromTextChat) appendChatMessage("vexo", errReply);
+        if (!muted) speak(errReply, 0.92);
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      if (learningLock && isLearningCommandText(text.toLowerCase())) {
+        chatInput.value = "";
+        return;
+      }
+      if (busy) return;
+      chatInput.value = "";
+      if (!started) {
+        started = true;
+        initAudioGraph();
+        initMicMeter();
+        loadDriveAssets();
+      }
+      handleCommand(text, true);
+    });
+
+    function startRecognizer() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR || muted || vexoSpeaking || busy || learningLock) {
+        if (!SR) setStatus("Use Chrome or Edge for voice");
+        return;
+      }
+
+      if (conversationMode && Date.now() >= awakeUntil) {
+        conversationMode = false;
+      }
+
+      pauseMicForOutput();
+
+      recognition = new SR();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = "en-US";
+
+      recognition.onresult = (event) => {
+        if (muted || vexoSpeaking || busy) return;
+        const transcript = event.results[event.results.length - 1][0].transcript.trim();
+        const lower = transcript.toLowerCase();
+        const now = Date.now();
+
+        if (learningLock && isLearningCommandText(lower)) {
+          return;
+        }
+
+        const wakeMatches = ["hey vexo", "hey veko", "hey vex o", "hey back so", "a vexo", "vexo"];
+        const matchedWake = wakeMatches.find(w => lower.includes(w));
+
+        if (matchedWake) {
+          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
+          const afterWake = lower.slice(lower.indexOf(matchedWake) + matchedWake.length).trim();
+
+          if (!afterWake) {
+            setStatus(getStatusLabel());
+            speak(VEXO_CONFIG.wakeLine, 0.92);
+            return;
+          }
+
+          handleCommand(afterWake, false);
+          return;
+        }
+
+        if (conversationMode || now < awakeUntil) {
+          awakeUntil = now + (conversationMode ? VEXO_CONFIG.conversationWindowMs : VEXO_CONFIG.activeWindowMs);
+          handleCommand(transcript, false);
+        } else {
+          setStatus('Say "Vexo"');
+        }
+      };
+
+      recognition.onend = () => {
+        if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
+          restartTimer = setTimeout(() => {
+            if (!muted && started && !vexoSpeaking && !busy && !learningLock) {
+              startRecognizer();
+            }
+          }, 450);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "not-allowed") {
+          muted = true;
+          muteBtn.textContent = "Muted";
+          muteBtn.classList.add("muted");
+          setStatus("Allow microphone access to use voice");
+        }
+      };
+
+      try {
+        recognition.start();
+        if (!vexoSpeaking && !busy && !learningLock) {
+          mode = "listening";
+          setStatus(getStatusLabel());
+        }
+      } catch (_) {}
+    }
+
+    muteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      muted = !muted;
+      muteBtn.textContent = muted ? "Muted" : "Mic On";
+      muteBtn.classList.toggle("muted", muted);
+
+      if (muted) {
+        conversationMode = false;
+        awakeUntil = 0;
+        vexoSpeaking = false;
+        speakQueue = [];
+        clearTimers();
+        mode = "idle";
+        window.speechSynthesis.cancel();
+        pauseMicForOutput();
+        setStatus("Mic muted");
+      } else if (started) {
+        initMicMeter();
+        startRecognizer();
+      }
+    });
+
+    const RING_BARS = 108;
+    const smoothedAmps = new Float32Array(RING_BARS);
+    const smoothedMicBins = new Float32Array(64);
+    let micNoiseFloor = 12;
+    let micPeakEnvelope = 0.08;
+    let ttsTargetEnergy = 0;
+    let ttsSyllablePulse = 0;
+    let animStyleClock = 0;
+    let animMorphIndex = 0;
+    let lastFrameTime = performance.now();
+
+    function sampleMicSpectrum() {
+      if (!micAnalyser || muted || vexoSpeaking || busy) {
+        micLevel += (0 - micLevel) * 0.14;
+        for (let i = 0; i < smoothedMicBins.length; i++) {
+          smoothedMicBins[i] *= 0.85;
+        }
+        return micLevel;
+      }
+
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+
+      micAnalyser.getByteFrequencyData(micData);
+      let weightedSum = 0;
+      let weightTotal = 0;
+      const bins = Math.min(64, micData.length);
+
+      for (let i = 0; i < bins; i++) {
+        const val = micData[i];
+        const voiceWeight = i >= 2 && i <= 38 ? 1.35 : 0.7;
+        weightedSum += val * voiceWeight;
+        weightTotal += voiceWeight;
+
+        const binNorm = Math.min(1, Math.max(0, (val - micNoiseFloor * 0.85) / 95));
+        smoothedMicBins[i] += (binNorm - smoothedMicBins[i]) * 0.28;
+      }
+
+      const avg = weightedSum / weightTotal;
+
+      if (avg < micNoiseFloor + 6) {
+        micNoiseFloor = micNoiseFloor * 0.97 + avg * 0.03;
+      } else {
+        micNoiseFloor = micNoiseFloor * 0.996 + avg * 0.004;
+      }
+      micNoiseFloor = Math.min(28, Math.max(4, micNoiseFloor));
+
+      const rawSignal = Math.max(0, avg - micNoiseFloor);
+      micPeakEnvelope = Math.max(rawSignal, micPeakEnvelope * 0.975, 16);
+      const sensitive = Math.pow(Math.min(1, rawSignal / (micPeakEnvelope * 0.78)), 0.72);
+
+      const attackRelease = sensitive > micLevel ? 0.34 : 0.15;
+      micLevel += (sensitive - micLevel) * attackRelease;
+      return micLevel;
+    }
+
+    function drawAshes() {
+      ashCtx.clearRect(0, 0, ashCanvas.width, ashCanvas.height);
+      if (!ashParticles.length) return;
+
+      for (let i = ashParticles.length - 1; i >= 0; i--) {
+        const p = ashParticles[i];
+        p.x += p.vx + Math.sin(p.y * 0.04) * 0.35;
+        p.y += p.vy;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          ashParticles.splice(i, 1);
+          continue;
+        }
+
+        ashCtx.beginPath();
+        ashCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ashCtx.fillStyle = `hsla(${p.hue}, 95%, ${p.light}%, ${p.alpha})`;
+        ashCtx.fill();
+      }
+    }
+
+    function evalPatternShape(styleId, idx, total, t, energy, reactVal) {
+      const u = idx / total;
+      const theta = u * Math.PI * 2;
+      const s = styleId % 4;
+
+      if (s === 0) {
+        // Harmonic Silk Waves
+        const w1 = Math.sin(theta * 4 + t * 2.2) * 0.5 + 0.5;
+        const w2 = Math.sin(theta * 9 - t * 3.1) * 0.5 + 0.5;
+        return (w1 * 0.62 + w2 * 0.38) * (0.3 + energy * 0.7) + reactVal * 0.85;
+      }
+      if (s === 1) {
+        // Twin Orbital Petals
+        const lobe = Math.pow(Math.abs(Math.cos(theta * 3 - t * 1.6)), 1.6);
+        const shimmer = Math.sin(theta * 12 + t * 4.0) * 0.5 + 0.5;
+        return (lobe * 0.72 + shimmer * 0.28) * (0.28 + energy * 0.72) + reactVal * 0.9;
+      }
+      if (s === 2) {
+        // Symmetrical Ribbon Pulse
+        const mirrorTheta = Math.abs(((u + 0.5) % 1) - 0.5) * Math.PI * 4;
+        const ribbon = Math.sin(mirrorTheta * 2.5 + t * 2.8) * 0.5 + 0.5;
+        const micro = Math.cos(theta * 14 - t * 2.4) * 0.5 + 0.5;
+        return (ribbon * 0.68 + micro * 0.32) * (0.26 + energy * 0.74) + reactVal * 0.88;
+      }
+      // Liquid Spiral Flow
+      const spiral = Math.sin(theta * 5 + Math.sin(t * 1.4) * 2.2 + t * 2.5) * 0.5 + 0.5;
+      const swell = Math.cos(theta * 2 - t * 1.9) * 0.5 + 0.5;
+      return (spiral * 0.6 + swell * 0.4) * (0.3 + energy * 0.7) + reactVal * 0.86;
+    }
+
+    function drawVisualizer(now = performance.now()) {
+      requestAnimationFrame(drawVisualizer);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      drawAshes();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const baseRadius = 96;
+      const bars = RING_BARS;
+
+      const liveMic = sampleMicSpectrum();
+      const userVoiceActive = !vexoSpeaking && !busy && !muted && started && liveMic > 0.08;
+      const userTurn =
+        !vexoSpeaking &&
+        !busy &&
+        !muted &&
+        (
+          (mode === "listening" && (conversationMode || Date.now() < awakeUntil)) ||
+          userVoiceActive
+        );
+
+      const targetHue = userTurn ? (baseHue + 46) % 360 : baseHue;
+      const targetLight = userTurn
+        ? Math.min(84, baseLight + 6 + liveMic * 12)
+        : Math.min(82, baseLight + ttsEnergy * 8);
+
+      let hueDiff = targetHue - currentRingHue;
+      if (hueDiff > 180) hueDiff -= 360;
+      if (hueDiff < -180) hueDiff += 360;
+      const colorLerp = 1 - Math.exp(-6.5 * dt);
+      currentRingHue = (currentRingHue + hueDiff * colorLerp + 360) % 360;
+      currentRingLight += (targetLight - currentRingLight) * colorLerp;
+
+      const speed =
+        mode === "thinking" ? 2.9 :
+        mode === "speaking_tts" || mode === "speaking_clip" ? 1.9 :
+        userTurn ? 1.45 + liveMic * 1.35 :
+        mode === "idle" ? 0.62 : 1.15;
+      phase += speed * dt;
+
+      // Evolve animation style slowly and ease the transition between forms
+      animStyleClock += dt;
+      const cycleDuration = 11.5;
+      const rawStylePos = animStyleClock / cycleDuration;
+      animMorphIndex = Math.floor(rawStylePos);
+      const rawFrac = rawStylePos - animMorphIndex;
+      const blendFrac = rawFrac < 0.68 ? 0 : (rawFrac - 0.68) / 0.32;
+      const smoothBlend = blendFrac * blendFrac * (3 - 2 * blendFrac);
+
+      if (analyser && mode === "speaking_clip") {
+        analyser.getByteFrequencyData(dataArray);
+      }
+
+      if (mode === "speaking_tts") {
+        ttsSyllablePulse *= Math.exp(-5.5 * dt);
+        const cadence =
+          (Math.sin(phase * 5.2) * 0.5 + 0.5) * 0.55 +
+          (Math.sin(phase * 8.7 + 1.1) * 0.5 + 0.5) * 0.45;
+        const dynamicTarget = ttsTargetEnergy * (0.42 + cadence * 0.58) + ttsSyllablePulse * 0.28;
+        ttsEnergy += (Math.min(1.15, dynamicTarget) - ttsEnergy) * (1 - Math.exp(-14 * dt));
+      } else {
+        ttsEnergy *= Math.exp(-7 * dt);
+      }
+
+      const ampLerp = 1 - Math.exp(-18 * dt);
+      let totalAmp = 0;
+
+      // Soft ambient aura ring behind the bars
+      const auraEnergy =
+        mode === "speaking_tts" ? ttsEnergy :
+        userTurn ? liveMic :
+        mode === "thinking" ? 0.35 : 0.12;
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let ringIndex = 0; ringIndex < 3; ringIndex++) {
+        const travel = (phase * (0.32 + ringIndex * 0.08) + ringIndex * 0.34) % 1;
+        const pulseRadius = baseRadius + 14 + travel * (18 + auraEnergy * 24);
+        ctx.beginPath();
+        ctx.arc(cx, cy, pulseRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, ${(0.16 * (1 - travel) * (0.35 + auraEnergy)).toFixed(3)})`;
+        ctx.lineWidth = 1.2 + (1 - travel) * 1.8;
+        ctx.stroke();
+      }
+
+      const orbitRadius = baseRadius + 31 + auraEnergy * 8;
+      for (let orbit = 0; orbit < 5; orbit++) {
+        const orbitAngle = phase * (0.18 + orbit * 0.018) + orbit * (Math.PI * 2 / 5);
+        const orbitX = cx + Math.cos(orbitAngle) * orbitRadius;
+        const orbitY = cy + Math.sin(orbitAngle) * orbitRadius;
+        ctx.beginPath();
+        ctx.arc(orbitX, orbitY, 1.2 + auraEnergy * 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${(currentRingHue + orbit * 7) % 360}, ${baseSat}%, ${currentRingLight}%, ${(0.32 + auraEnergy * 0.48).toFixed(3)})`;
+        ctx.shadowColor = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, 0.9)`;
+        ctx.shadowBlur = 8 + auraEnergy * 10;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const innerPulse = 0.5 + 0.5 * Math.sin(phase * 1.35);
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius - 11 + innerPulse * 2.5 + auraEnergy * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${(currentRingHue + 12) % 360}, ${baseSat}%, ${currentRingLight}%, ${(0.09 + auraEnergy * 0.12).toFixed(3)})`;
+      ctx.lineWidth = 1.2;
+      ctx.shadowColor = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, 0.5)`;
+      ctx.shadowBlur = 10 + innerPulse * 8;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius + 4 + auraEnergy * 10, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, ${(0.12 + auraEnergy * 0.28).toFixed(3)})`;
+      ctx.lineWidth = 3 + auraEnergy * 7;
+      ctx.shadowColor = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, 0.7)`;
+      ctx.shadowBlur = 10 + auraEnergy * 14;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      for (let i = 0; i < bars; i++) {
+        const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
+        const symIdx = i <= bars / 2 ? i : bars - i;
+        const binIdx = Math.floor((symIdx / (bars / 2)) * 44);
+        let targetAmp = 0;
+
+        if (mode === "speaking_clip" && dataArray) {
+          const bin = dataArray[binIdx % 64] / 255;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, bin, bin);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, bin, bin);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 46;
+        } else if (mode === "speaking_tts") {
+          const bandMod = Math.sin(binIdx * 0.22 + phase * 3.2) * 0.5 + 0.5;
+          const react = ttsEnergy * (0.45 + bandMod * 0.65);
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, ttsEnergy, react);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, ttsEnergy, react);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 38;
+        } else if (mode === "thinking") {
+          const orbit = Math.sin((i / bars) * Math.PI * 4 - phase * 2.6) * 0.5 + 0.5;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase * 1.2, 0.45, orbit * 0.35);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase * 1.2, 0.45, orbit * 0.35);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 5 + morphed * 18;
+        } else if (userTurn) {
+          const micBin = smoothedMicBins[binIdx % smoothedMicBins.length] || 0;
+          const voiceReact = liveMic * 0.68 + micBin * 0.62;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase, liveMic, voiceReact);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase, liveMic, voiceReact);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 4 + morphed * 44;
+        } else {
+          const breathe = Math.sin(phase * 1.3) * 0.5 + 0.5;
+          const shapeA = evalPatternShape(animMorphIndex, i, bars, phase * 0.85, 0.14 + breathe * 0.12, 0.04);
+          const shapeB = evalPatternShape(animMorphIndex + 1, i, bars, phase * 0.85, 0.14 + breathe * 0.12, 0.04);
+          const morphed = shapeA * (1 - smoothBlend) + shapeB * smoothBlend;
+          targetAmp = 3.5 + morphed * 12;
+        }
+
+        smoothedAmps[i] += (targetAmp - smoothedAmps[i]) * ampLerp;
+        const amp = smoothedAmps[i];
+        totalAmp += amp;
+
+        const r1 = baseRadius;
+        const r2 = baseRadius + Math.max(3, amp);
+
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * r1, cy + Math.sin(angle) * r1);
+        ctx.lineTo(cx + Math.cos(angle) * r2, cy + Math.sin(angle) * r2);
+        ctx.strokeStyle = `hsla(${(currentRingHue + amp * 0.45) % 360}, ${baseSat}%, ${currentRingLight}%, 0.92)`;
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.shadowColor = `hsla(${currentRingHue}, ${baseSat}%, ${currentRingLight}%, 0.65)`;
+        ctx.shadowBlur = 4 + amp * 0.12;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+
+      const scale = 1 + (totalAmp / bars) * 0.0022;
+      avatarEl.style.transform = `scale(${scale.toFixed(3)})`;
+    }
+
+    function updateLoaderReadyLabel() {
+      if (!startBtn.disabled) {
+        if (assetsReady && modelsChecked) {
+          loaderSub.textContent = "Assets & models ready";
+        } else if (modelsChecked) {
+          loaderSub.textContent = "Models checked";
+        } else if (assetsReady) {
+          loaderSub.textContent = "Assets ready";
+        } else {
+          loaderSub.textContent = "Ready to start";
+        }
+      }
+    }
+
+    function startCountdown() {
+      let remaining = 5;
+      startBtn.disabled = true;
+      startBtn.textContent = `Start (${remaining})`;
+      loaderSub.textContent = `Checking models & assets... Start available in ${remaining}s`;
+
+      const timer = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          startBtn.textContent = `Start (${remaining})`;
+          loaderSub.textContent = `Checking models & assets... Start available in ${remaining}s`;
+        } else {
+          clearInterval(timer);
+          startBtn.disabled = false;
+          startBtn.textContent = "Start";
+          updateLoaderReadyLabel();
+        }
+      }, 1000);
+    }
+
+    startBtn.addEventListener("click", async () => {
+      if (startBtn.disabled || started) return;
+      started = true;
+      awakeUntil = Date.now() + VEXO_CONFIG.activeWindowMs;
+      loaderScreen.classList.add("fade-out");
+      setStatus("Waking Vexo...");
+      initAudioGraph();
+      await initMicMeter();
+      await Promise.all([loadDriveAssets(), precheckModelsOnLoad()]);
+      speak(VEXO_CONFIG.wakeLine, 0.92);
+    });
+
+    document.body.addEventListener("click", (e) => {
+      if (
+        e.target.closest("#chatDrawer") ||
+        e.target.closest("#settingsPanel") ||
+        e.target.closest("#commandsPanel") ||
+        e.target.closest("#chatToggleBtn") ||
+        e.target.closest("#settingsToggleBtn") ||
+        e.target.closest("#muteBtn") ||
+        e.target.closest("#loaderScreen")
+      ) {
+        return;
+      }
+      if (commandsPanel.classList.contains("open")) {
+        closeCommandsPanel();
+      }
+      if (settingsPanel.classList.contains("open")) {
+        settingsPanel.classList.remove("open");
+        settingsPanel.classList.add("closing");
+        setTimeout(() => settingsPanel.classList.remove("closing"), 280);
+      }
+    });
+
+    Promise.all([loadDriveAssets(), precheckModelsOnLoad()]).then(() => {
+      updateLoaderReadyLabel();
+    });
+    startCountdown();
+    drawVisualizer();
+  </script>
+</body>
+</html>
