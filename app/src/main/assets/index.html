@@ -2232,6 +2232,23 @@
       } catch (_) {}
     }
 
+    window.__vexoAppPause = () => {
+      pauseMicForOutput();
+      if (micStream) {
+        micStream.getTracks().forEach((track) => track.stop());
+        micStream = null;
+        micSource = null;
+        micAnalyser = null;
+        micData = null;
+      }
+    };
+
+    window.__vexoAppResume = () => {
+      if (!started || muted || vexoSpeaking || busy || learningLock) return;
+      initMicMeter();
+      startRecognizer();
+    };
+
     muteBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       muted = !muted;
